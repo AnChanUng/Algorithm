@@ -1,78 +1,80 @@
 import java.util.*; import java.io.*;
 
 import java.util.*;
-import java.io.*;
 /*
-	모든 집의 가장 가까운 치킨집 사이의 거리의 합
+	1과 2의 최소 거리의 합
 
 	빈칸: 0 / 집: 1 / 치킨집: 2
 
-	알고리즘: 백트래킹, 맨헤튼 거리
-
-    1. 치킨집 목록 만들기: [A, B, C]
-    2. m개 고르는 모든 경우 만들기 → (A,B), (A,C), (B,C) ← 이걸 만드는 게 재귀(comb) 함수
-    3. 각 경우마다:
-         합 = 0
-         모든 집에 대해:
-             고른 치킨집들 중 가장 가까운 거리를 구해서
-             합에 더하기
-    4. 3에서 나온 합들 중 최솟값이 답
+    1. 치킨집 위치 저장하기
+    2. 집 위치 저장하기
+	3. 각 위치의 차들을 쭉 구하기, 그중에서 최소값을 SUM에 더하기
+    4. sum 출력
 */
 class Solution {
-    static List<int[]> homeList;
-    static List<int[]> chickenList;
-    static int[] pick;
-    static int n, m;
-    static int minSum;
-    
+    static List<int[]> chicken;
+    static List<int[]> house;
+    static List<int[]> chickenSelect;
+    static int[][] city;
+    static int n, m, answer, minSum;
     public int solution(int n, int m, int[][] city) {
-		this.n = n;
+        this.n = n;
         this.m = m;
+        this.city = city;
 
-		minSum = Integer.MAX_VALUE;
-        
-        homeList = new ArrayList<>();
-        chickenList = new ArrayList<>();
+		chicken = new ArrayList<>();
+        house = new ArrayList<>();
+        chickenSelect = new ArrayList<>();
+
+        answer = Integer.MAX_VALUE;
         for(int i=0; i<n; i++) {
             for(int j=0; j<n; j++) {
-                if(city[i][j] == 1) {
-                    homeList.add(new int[]{i, j});
-                }
-                else if(city[i][j] == 2) {
-                    chickenList.add(new int[]{i, j});
-                }
+                if(city[i][j] == 1) house.add(new int[]{i, j});
+                if(city[i][j] == 2) chicken.add(new int[]{i, j});
             }
         }
 
-        pick = new int[m];
         dfs(0, 0);
-
-        return minSum;
+        
+        return answer;
     }
 
 	private static void dfs(int start, int depth) {
-    	if(depth == m) {
-            int sum = 0;
-            
-            for(int i=0; i<homeList.size(); i++) {
-                int[] home = homeList.get(i);
-                int min = Integer.MAX_VALUE;
-                for(int j=0; j<m; j++) {
-                    int[] chicken = chickenList.get(pick[j]);
-
-                    int distance = Math.abs(home[0] - chicken[0]) + Math.abs(home[1] - chicken[1]);
-                    min = Math.min(min, distance);
+        if(depth == m) {
+			int total = 0;
+            for(int i=0; i<house.size(); i++) {
+                minSum = Integer.MAX_VALUE;
+                for(int j=0; j<chickenSelect.size(); j++) {
+                    int[] houseIndex = house.get(i);
+                    int houseX = houseIndex[0];
+                    int houseY = houseIndex[1];
+                    
+                    int[] chickenIndex = chickenSelect.get(j);
+                    int chickenX = chickenIndex[0];
+                    int chickenY = chickenIndex[1];
+    
+                    int sum = diff(chickenX, chickenY, houseX, houseY);
+                    
+                    minSum = Math.min(sum, minSum);
                 }
-                sum += min;
-            }
-            minSum = Math.min(minSum, sum);
+                total += minSum;
+        	}
+            answer = Math.min(answer, total);
             return;
         }
-
- 		for(int i=start; i<chickenList.size(); i++) {
-           	pick[depth] = i;
-            dfs(i+1, depth+1);
-        }       
+        
+        for(int i=start; i<chicken.size(); i++) {
+        	int[] chickenIdx = chicken.get(i);
+            int x = chickenIdx[0];
+            int y = chickenIdx[1];
+            chickenSelect.add(new int[]{x, y});
+        	dfs(i+1, depth+1);
+            chickenSelect.remove(chickenSelect.size()-1);
+        }
+    }
+    
+    private static int diff(int x1, int y1, int x2, int y2) {
+        return Math.abs(x1-x2) + Math.abs(y1-y2);
     }
 }
 
